@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Same Ink</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjMwIiBoZWlnaHQ9IjMwIiByeD0iNCIgZmlsbD0iI2M3OWM3MCIvPjxwYXRoIGQ9Ik0xNiAyQzEzIDkgNSAxMyA1IDIwYTExIDEwIDAgMCAwIDIyIDBDMjcgMTMgMTkgOSAxNiAyWiIgZmlsbD0iIzFjMTIwYiIvPjxwYXRoIGQ9Ik04IDE3IDE1IDIwIDE0IDI0IDkgMjJaTTI0IDE3IDE3IDIwIDE4IDI0IDIzIDIyWiIgZmlsbD0iI2YwY2ZhMCIvPjwvc3ZnPgo=">
+<style>
+/* ---------- Colours and lettering, defined once ---------- */
+/* Measured from the note's own picture, the sepia adventure map */
+:root {
+    --black: #1c120b;      /* the robot, the ship, the capes */
+    --deep: #312216;       /* outlines */
+    --thin: #684a32;       /* distant castles */
+    --worn: #8c6645;       /* folds and stains */
+    --paper: #a67c55;      /* most of the sheet */
+    --lit: #b98d61;        /* the sheet where the light falls */
+    --page: #c79c70;       /* paper you write on */
+    --bare: #e6c090;       /* eyes, the moon, the waterfall */
+    --hand: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+    --book: Georgia, "Times New Roman", serif;
+    --drawn: 255px 18px 225px 15px / 15px 225px 18px 255px;   /* a border that looks drawn by hand */
+}
+
+/* ---------- Foundations ---------- */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--black); }
+body {
+    margin: 0;
+    min-height: 100dvh;
+    color: var(--black);
+    font: 1.0625rem/1.55 var(--book);
+    overflow-wrap: anywhere;
+}
+/* The old sheet of paper behind everything: light, stains, grain and two folds */
+.sheet {
+    position: fixed; inset: 0; z-index: -1;
+    background:
+        radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(28,18,11,.28) 85%, rgba(28,18,11,.7) 100%),
+        linear-gradient(90deg, transparent 49.9%, rgba(49,34,22,.28) 50%, rgba(230,192,144,.16) 50.12%, transparent 50.4%),
+        linear-gradient(transparent 49.8%, rgba(49,34,22,.24) 50%, rgba(230,192,144,.14) 50.2%, transparent 50.6%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .07 0 0 0 0 .04 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23g)'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007' numOctaves='5' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .19 0 0 0 0 .11 0 0 0 1.9 -.86'/%3E%3C/filter%3E%3Crect width='900' height='900' filter='url(%23g)'/%3E%3C/svg%3E"),
+        radial-gradient(ellipse at 50% 40%, var(--lit), var(--paper) 70%);
+}
+/* Faint old drawings on the sheet: sea, mountains, a compass, a moon */
+.sheet svg { width: 100%; height: 100%; opacity: .62; }
+.totalcontainer { max-width: 1240px; width: 94%; margin: 0 auto; }
+main { padding: 1rem 0 4rem; }
+
+svg, canvas { max-width: 100%; }
+h1, h2, .hand { font-family: var(--hand); font-weight: 700; text-transform: uppercase; font-style: italic; letter-spacing: .03em; }
+h1 { font-size: clamp(1.4rem, 3.4vw, 2.1rem); line-height: 1.3; margin: .2em 0 .5em; }
+h2 { font-size: 1.05rem; margin: 0 0 .4em; padding-bottom: .15em; border-bottom: 2px solid var(--deep); }
+p { margin: 0 0 .8em; }
+.small { font-size: .95rem; }
+.reading { max-width: 700px; margin: 0 auto; }
+:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; box-shadow: 0 0 0 3px var(--bare); }
+main:focus, h1:focus { outline: none; box-shadow: none; }
+
+/* A paler patch of paper behind anything you read */
+.desk > div:not(.scene), .reading { background: rgba(196,152,108,.66); box-shadow: 0 0 22px 16px rgba(196,152,108,.66); border-radius: 12px; }
+
+/* ---------- Buttons and boxes ---------- */
+.key {
+    min-height: 44px; padding: .45em 1.1em;
+    font: 700 .95rem/1.3 var(--hand); color: var(--black);
+    background: rgba(199,156,112,.75);
+    border: 2px solid var(--deep); border-radius: var(--drawn);
+    cursor: pointer;
+}
+.key:hover { background: var(--bare); }
+.key.go { background: var(--black); color: var(--bare); border-color: var(--black); }
+.key.go:hover { background: var(--deep); }
+.key[aria-pressed="true"] { background: var(--black); color: var(--bare); }
+.key:disabled { opacity: .55; cursor: default; }
+.keys { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0 1rem; }
+label, legend { font: 700 .95rem/1.4 var(--hand); }
+input[type="text"], textarea {
+    display: block; width: 100%; margin: .2rem 0 .9rem; padding: .55rem .75rem; min-height: 44px;
+    font: 1.0625rem/1.6 var(--book); color: var(--black); background: var(--page);
+    border: 2px solid var(--deep); border-radius: 3px; box-shadow: inset 0 0 22px rgba(104,74,50,.45);
+}
+textarea { resize: vertical; }
+::placeholder { color: var(--deep); opacity: 1; font-style: italic; }
+fieldset { border: 0; margin: 0 0 .6rem; padding: 0; min-width: 0; }
+
+/* ---------- Top bar ---------- */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .7rem 0 .5rem; border-bottom: 2px solid var(--deep); }
+.brand { display: flex; align-items: center; gap: .5rem; font-size: 1.2rem; margin-right: auto; }
+.brand svg { width: 30px; height: 30px; }
+.nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+.nav .key { padding: .3em .8em; }
+.nav [aria-current] { background: var(--black); color: var(--bare); }
+.where { font-size: .85rem; }
+
+/* ---------- Message bar ---------- */
+.message {
+    position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem;
+    width: max-content; max-width: 94vw; padding: .7rem 1rem;
+    background: var(--black); color: var(--bare); border: 2px solid var(--bare); border-radius: 6px;
+}
+.message.bad { border-width: 4px; }
+.message span { flex: 1 1 200px; }
+
+/* ---------- The monster's side of the page ---------- */
+.desk { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+.desk > * { min-width: 0; }
+.scene { position: relative; }
+.stage { position: relative; }
+.stage canvas { display: block; width: 100%; height: auto; }
+.stage.placing canvas { cursor: crosshair; }
+.stage .robot { position: absolute; right: -2%; bottom: -2%; width: 33%; height: auto; }
+.caption { text-align: center; font: italic 700 .95rem/1.4 var(--hand); min-height: 1.4em; margin: .2rem 0; }
+.crew { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1rem; }
+.mate { display: flex; flex-direction: column; align-items: center; width: 82px; text-align: center; font: 700 .9rem/1.3 var(--book); }
+.mate svg, .mate canvas { width: 56px; height: 58px; object-fit: contain; }
+.drop {
+    position: absolute; left: 50%; top: 55%; width: 9px; height: 13px; pointer-events: none;
+    background: var(--black); border-radius: 60% 60% 60% 60% / 80% 80% 40% 40%;
+    animation: fall .7s ease-in forwards;
+}
+@keyframes fall { to { transform: translate(var(--x, 0), 230px) scale(.5); opacity: 0; } }
+.pour { width: 100%; min-height: 64px; font-size: 1.15rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+.has { list-style: none; margin: 0 0 1rem; padding: 0; }
+.has li { padding: .15rem 0; border-bottom: 1px dashed var(--thin); }
+.slip { background: var(--bare); border: 1px solid var(--thin); padding: .7rem 1rem; margin: 0 0 1rem; box-shadow: 2px 3px 0 rgba(28,18,11,.35); }
+.slip p { margin: 0; }
+.verdict { border: 3px double var(--black); padding: 1rem; margin-bottom: 1rem; background: rgba(199,156,112,.55); }
+#fight { min-height: 260px; }
+.ticks { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.ticks label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.ticks input { appearance: none; width: 24px; height: 24px; margin: 0; background: var(--page); border: 2px solid var(--deep); border-radius: 4px; }
+.ticks input:checked { background: var(--black); box-shadow: inset 0 0 0 4px var(--bare); }
+
+/* ---------- The Map ---------- */
+.map { position: relative; display: grid; gap: .6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.middle { grid-column: 1 / -1; order: -1; position: relative; text-align: center; min-width: 0; }
+.middle .robot { position: relative; height: auto; width: min(300px, 82%); }
+.middle .wheel { position: absolute; left: 50%; top: 0; width: 330px; transform: translateX(-50%); color: var(--deep); opacity: .55; }
+.place {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 44px;
+    padding: .3rem; color: var(--black); background: none; border: 2px solid transparent; border-radius: var(--drawn); cursor: pointer;
+    font: italic 700 .92rem/1.3 var(--hand);
+}
+.place:hover { border-color: var(--deep); background: rgba(230,192,144,.25); }
+.place canvas, .place svg { width: 100%; max-width: 230px; height: auto; }
+.place span, .caption, .mate span { text-shadow: 0 0 5px var(--lit), 0 0 9px var(--lit); }
+.place .name { text-transform: uppercase; border-bottom: 2px solid var(--deep); max-width: 100%; }
+.place .num { font: .95rem/1.4 var(--book); }
+.fold { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .8rem; margin: 1rem 0; }
+
+/* ---------- The Robot ---------- */
+.build .robot { display: block; width: min(520px, 100%); height: auto; margin: 0 auto; }
+.build .part { cursor: pointer; }
+.part.lit > * { stroke: var(--bare); stroke-width: 2.4; }
+.friend { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; border-bottom: 1px dashed var(--thin); padding: .4rem 0; }
+.friend svg { width: 44px; height: 50px; }
+.friend span { flex: 1 1 100px; min-width: 0; }
+
+/* ---------- Reading ---------- */
+.story { white-space: pre-wrap; font-size: 1.12rem; line-height: 1.75; }
+.last { font: italic 700 1.1rem/1.5 var(--hand); }
+.issue { padding: 1rem 0 2rem; border-bottom: 2px solid var(--deep); margin-bottom: 1.5rem; }
+.issue canvas, .issue svg { display: block; width: min(420px, 100%); height: auto; margin: 0 auto; }
+.bottle { display: block; width: 170px; height: auto; margin: 0 auto 1rem; }
+
+/* ---------- Responsive: columns appear when there is room ---------- */
+@media (max-width: 879px) {
+    /* The monster stays in sight above the words while you type */
+    .fighting .scene { position: sticky; top: 0; z-index: 5; background: var(--lit); border-bottom: 2px solid var(--deep); }
+    .fighting .stage { width: min(100%, 300px); margin: 0 auto; }
+    .fighting .crew { display: none; }
+}
+@media (min-width: 880px) {
+    .desk { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.2rem; }
+    .scene { position: sticky; top: 1rem; align-self: start; }
+    .map { grid-template-columns: 1fr 1fr 2.1fr 1fr 1fr; grid-template-rows: 1fr 1fr; min-height: 560px; }
+    .map > * { min-width: 0; }
+    .middle { grid-column: 3; grid-row: 1 / span 2; order: 0; }
+    .middle { align-self: center; }
+    .middle .robot { width: 104%; max-width: none; margin-left: -6%; }
+    .middle .wheel { width: 100%; max-width: none; left: 4%; transform: none; }
+}
+@media (max-width: 480px) {
+    .top { gap: .4rem; }
+    .brand { font-size: 1rem; gap: .3rem; }
+    .nav { order: 3; flex: 1 1 100%; }
+    .nav .key { flex: 1 1 auto; padding: .3em .35em; font-size: .85rem; }
+    .where { padding: .3em .6em; font-size: .8rem; }
+    .top:has(#cork:not([hidden])) .where { display: none; }     /* the cork needs the room */
+}
+@media (prefers-reduced-motion: reduce) { .drop { display: none; } }
+@media print {
+    .top, .keys, .message, .sheet { display: none !important; }
+    html, body { background: #fff; color: #000; }
+    .issue { break-inside: avoid-page; }
+}
+</style>
+</head>
+<body>
+<div class="sheet"></div>
+
+<!-- Shared drawing tools: a rough edge, as if pressed with a worn nib -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="7" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(52)">
+            <path d="M0 1H5" stroke="#b6875b" stroke-width=".7"/>
+        </pattern>
+        <linearGradient id="fade" x1="0" x2="1"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    </defs>
+</svg>
+
+<div class="totalcontainer">
+    <header class="top">
+        <div class="brand hand">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1C11 10 5 15 5 21a11 10 0 0 0 22 0C27 15 21 10 16 1Z" fill="#1c120b"/><path d="M9 19l6 2-1 3-4-1zM23 19l-6 2 1 3 4-1z" fill="#e6c090"/></svg>
+            Same Ink
+        </div>
+        <button type="button" class="key go" id="cork" hidden>Cork it</button>
+        <nav class="nav" id="nav" aria-label="Main" hidden>
+            <button type="button" class="key" data-go="map">Map</button>
+            <button type="button" class="key" data-go="pour">New page</button>
+            <button type="button" class="key" data-go="robot">The Robot</button>
+            <button type="button" class="key" data-go="saga">Read it all</button>
+        </nav>
+        <button type="button" class="key where" id="where" hidden></button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+</div><!-- Closes total container -->
+
+<div class="message" id="message" role="status" hidden>
+    <span id="messageText"></span>
+    <button type="button" class="key" id="messageUndo" hidden>Undo</button>
+    <button type="button" class="key" id="messageClose">Close</button>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   1. Small helpers
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+
+// Makes an element. Text always goes in as text, never as HTML.
+function fill(el, options, children) {
+    for (const [key, value] of Object.entries(options)) {
+        if (value === undefined || value === null || value === false) continue;
+        if (key === "text") el.textContent = value;
+        else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+        else el.setAttribute(key, value === true ? "" : value);
+    }
+    for (const child of children.flat(Infinity)) if (child) el.append(child);
+    return el;
+}
+const make = (tag, options = {}, ...children) => fill(document.createElement(tag), options, children);
+const draw = (tag, options = {}, ...children) => fill(document.createElementNS("http://www.w3.org/2000/svg", tag), options, children);
+const key = (text, onclick, look = "") => make("button", { type: "button", class: "key " + look, text, onclick });
+
+// Random numbers that come out the same every time for the same seed
+function randomFrom(seed) {
+    let h = (seed * 2654435761) | 0;
+    return () => {
+        h = (h + 0x6D2B79F5) | 0;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// One word is one drop. The browser knows where words end in most languages.
+const splitter = "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "word" }) : null;
+function countWords(text) {
+    if (!splitter) return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu) || []).length;
+    let n = 0;
+    for (const s of splitter.segment(text)) if (s.isWordLike) n++;
+    return n;
+}
+
+let undoAction = null;
+function say(text, { undo = null, bad = false } = {}) {
+    $("messageText").textContent = text;
+    $("message").classList.toggle("bad", bad);
+    undoAction = undo;
+    $("messageUndo").hidden = !undo;
+    $("message").hidden = false;
+}
+function hush() { $("message").hidden = true; undoAction = null; }
+
+/* =====================================================================
+   2. What the files look like, and how to change one safely
+   ===================================================================== */
+const KINDS = {
+    angel:  { name: "Demonic angel", told: "demonic angel" },
+    pirate: { name: "Piraty poacher", told: "piraty poacher" },
+    agent:  { name: "Secret agent", told: "secret agent" },
+    double: { name: "Evil double", told: "evil double" },
+    other:  { name: "Something else", told: "something else" }
+};
+const ENDINGS = {
+    finish: { button: "Finish it", told: "finished" },
+    free:   { button: "Let it go", told: "let go" },
+    locked: { button: "Lock it up", told: "locked up" },
+    joined: { button: "Take it with you", told: "with the robot" }
+};
+const PARTS = {
+    head:  { name: "Head",  start: "He notices" },
+    chest: { name: "Chest", start: "He protects" },
+    hands: { name: "Hands", start: "He knows how to" },
+    cape:  { name: "Cape",  start: "He wishes people knew that" },
+    feet:  { name: "Feet",  start: "He never walks away from" }
+};
+const SHAPES = { round: "Round robot", horned: "Horned one", beast: "Beast", eared: "One with ears" };
+const LEAST = 20, MOST = 240;          // how much ink a page can hold, in words
+const NAMELESS = "The one with no name";
+
+const oneLine = (t) => String(t).replace(/\s+/g, " ").trim();
+const keyFor = (list, told, other) => Object.keys(list).find((k) => list[k].told === told) || other;
+const number = (v, low, high) => Math.min(high, Math.max(low, Math.round(Number(v)) || low));
+
+// Each kind of file: its tag, the small lines near the top, and its sections
+const PAGE = {
+    tag: "same-ink-page",
+    fresh: () => ({ title: "", number: 0, kind: "other", ink: 0, seed: 1, eyes: [], mates: [], ending: "", corked: false, wants: "", story: "", last: "" }),
+    fields: {
+        number: { label: "page",   out: (p) => String(p.number), in: (v) => parseInt(v, 10) || 0 },
+        kind:   { label: "kind",   out: (p) => KINDS[p.kind].told, in: (v) => keyFor(KINDS, v, "other") },
+        ink:    { label: "ink",    out: (p) => String(p.ink), in: (v) => number(v, LEAST, MOST) },
+        seed:   { label: "shape",  out: (p) => String(p.seed), in: (v) => number(v, 1, 999999) },
+        eyes:   { label: "eyes",   out: (p) => p.eyes.map((e) => e.join(",")).join(" ") || "none",
+                  in: (v) => [...v.matchAll(/(\d{1,3}),(\d{1,3})/g)].slice(0, 12).map((m) => [Math.min(100, +m[1]), Math.min(100, +m[2])]) },
+        mates:  { label: "with",   out: (p) => p.mates.join(", ") || "nobody", in: (v) => (v === "nobody" ? [] : v.split(",").map(oneLine).filter(Boolean)) },
+        ending: { label: "ending", out: (p) => (p.ending ? ENDINGS[p.ending].told : "not yet"), in: (v) => keyFor(ENDINGS, v, "") },
+        corked: { label: "corked", out: (p) => (p.corked ? "yes" : "no"), in: (v) => v === "yes" }
+    },
+    sections: { wants: "What It Wants", story: "The Fight", last: "The Last Line" }
+};
+const ROBOT = {
+    tag: "same-ink-robot",
+    fresh: () => ({ title: "The Robot", head: "", chest: "", hands: "", cape: "", feet: "", friends: "" }),
+    fields: Object.fromEntries(Object.entries(PARTS).map(([k, p]) => [k, { label: p.start.toLowerCase(), out: (r) => oneLine(r[k]), in: (v) => v }])),
+    sections: { friends: "Companions" }
+};
+
+// Companions are kept as a plain list: "- Button (round)"
+const readFriends = (text) => [...text.matchAll(/^- (.+?)(?: \((round|horned|beast|eared)\))?[ \t]*$/gm)].map((m) => ({ name: m[1], shape: m[2] || "round" }));
+
+const lf = (text) => text.replace(/\r\n?/g, "\n");
+const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const lineOf = (label) => new RegExp("^\\*" + escapeRe(label) + " :\\*[^\\r\\n]*", "m");
+// A line that looks like one of our own headings gets a backslash, so it stays part of the writing
+const guard = (text) => text.replace(/^(\\*)(## )/gm, "\\$1$2");
+const unguard = (text) => text.replace(/^\\(\\*## )/gm, "$1");
+
+// Cuts a file into pieces at "## " headings. Joining the pieces gives back the exact same file.
+function cut(raw) {
+    const pieces = [];
+    let last = 0, name = "";
+    for (const m of raw.matchAll(/^## ([^\r\n]*)/gm)) {
+        pieces.push({ name, text: raw.slice(last, m.index) });
+        last = m.index;
+        name = m[1].trim();
+    }
+    pieces.push({ name, text: raw.slice(last) });
+    return pieces;
+}
+
+function readFile(form, raw) {
+    const it = form.fresh(), pieces = cut(raw), head = lf(pieces[0].text);
+    const title = head.match(/^# (.+)$/m);
+    it.title = title ? title[1].trim() : "";
+    for (const [name, f] of Object.entries(form.fields)) {
+        const m = head.match(lineOf(f.label));
+        if (m) it[name] = f.in(m[0].slice(f.label.length + 4).trim());
+    }
+    for (const [name, heading] of Object.entries(form.sections)) {
+        const piece = pieces.find((p) => p.name === heading);
+        if (piece) it[name] = unguard(lf(piece.text).replace(/^## .*\n?/, "").replace(/^\n+|\s+$/g, ""));
+    }
+    return it;
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Changes only the parts that differ. Everything else in the file stays exactly as it was.
+function applyChanges(form, raw, before, after) {
+    const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+    const nl = (t) => t.replace(/\n/g, eol);
+    const pieces = cut(raw);
+    let head = pieces[0].text;
+    if (before.title !== after.title) {
+        const line = "# " + oneLine(after.title);
+        head = /^# .+$/m.test(head) ? head.replace(/^# [^\r\n]+/m, () => line) : head + nl("\n" + line + "\n");
+    }
+    for (const [name, f] of Object.entries(form.fields)) {
+        if (same(before[name], after[name])) continue;
+        const line = "*" + f.label + " :* " + f.out(after);
+        head = lineOf(f.label).test(head) ? head.replace(lineOf(f.label), () => line) : head.replace(/\s*$/, "") + nl("\n\n" + line + "\n\n");
+    }
+    pieces[0].text = head;
+    for (const [name, heading] of Object.entries(form.sections)) {
+        if (same(before[name], after[name])) continue;
+        const text = nl("## " + heading + "\n\n" + (after[name].trim() ? guard(lf(after[name])).replace(/\s+$/, "") + "\n\n" : ""));
+        const piece = pieces.find((p) => p.name === heading);
+        if (piece) piece.text = text;
+        else {
+            const end = pieces[pieces.length - 1];
+            if (!/\n\s*\n$/.test(end.text)) end.text = end.text.replace(/\s*$/, "") + nl("\n\n");
+            pieces.push({ name: heading, text });
+        }
+    }
+    return pieces.map((p) => p.text).join("");
+}
+
+function freshFile(form, it) {
+    const lines = Object.values(form.fields).map((f) => "*" + f.label + " :* " + f.out(it)).join("\n\n");
+    const raw = "*tags :* #" + form.tag + "\n\n# " + oneLine(it.title) + "\n\n" + lines + "\n\n";
+    return applyChanges(form, raw, readFile(form, raw), it);
+}
+const hasTag = (form, raw) => new RegExp("#" + form.tag + "(?![\\w-])").test(raw.slice(0, 600));
+
+/* =====================================================================
+   3. Where files are kept: a folder, or this browser
+   ===================================================================== */
+const AWAY = "Put away";
+const NOTE = "same-ink:";               // the start of every name kept in the browser
+
+// A name Windows accepts
+function fileNameFor(title) {
+    let name = title.replace(/[\\/:*?"<>|#^[\]\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+    name = [...name].slice(0, 70).join("").replace(/[. ]+$/, "");
+    if (!name) name = NAMELESS;
+    if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) name = "The " + name;
+    return name;
+}
+async function freeName(place, title, away = false) {
+    const taken = new Set((await place.names(away)).map((n) => n.toLowerCase()));
+    const base = fileNameFor(title);
+    let name = base + ".md";
+    for (let i = 2; taken.has(name.toLowerCase()); i++) name = base + " (" + i + ").md";
+    return name;
+}
+
+const browserStore = {
+    kind: "browser",
+    label: "In this browser",
+    box() { return JSON.parse(localStorage.getItem(NOTE + "files") || '{"files":{},"away":{}}'); },
+    keep(box) { localStorage.setItem(NOTE + "files", JSON.stringify(box)); },
+    side: (away) => (away ? "away" : "files"),
+    async names(away = false) { return Object.keys(this.box()[this.side(away)]); },
+    async read(name, away = false) {
+        const text = this.box()[this.side(away)][name];
+        if (text === undefined) throw new DOMException("This page isn't there any more.", "NotFoundError");
+        return text;
+    },
+    async write(name, text, away = false) { const b = this.box(); b[this.side(away)][name] = text; this.keep(b); },
+    async remove(name, away = false) { const b = this.box(); delete b[this.side(away)][name]; this.keep(b); }
+};
+
+function folderStore(handle) {
+    const place = async (away, create) => (away ? handle.getDirectoryHandle(AWAY, { create }) : handle);
+    return {
+        kind: "folder",
+        label: "Folder: " + handle.name,
+        async names(away = false) {
+            const names = [];
+            let dir;
+            try { dir = await place(away, false); }
+            catch (e) { if (e.name === "NotFoundError") return names; throw e; }
+            for await (const [name, item] of dir.entries()) if (item.kind === "file") names.push(name);
+            return names;
+        },
+        async read(name, away = false) { return (await (await (await place(away, false)).getFileHandle(name)).getFile()).text(); },
+        async write(name, text, away = false) {
+            const out = await (await (await place(away, true)).getFileHandle(name, { create: true })).createWritable();
+            await out.write(text);
+            await out.close();
+        },
+        async remove(name, away = false) { await (await place(away, false)).removeEntry(name); }
+    };
+}
+
+// The browser remembers which folder was picked in a tiny database
+function memory(mode, run) {
+    return new Promise((done, fail) => {
+        const open = indexedDB.open("same-ink", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("keep");
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+            const job = open.result.transaction("keep", mode);
+            const ask = run(job.objectStore("keep"));
+            job.oncomplete = () => { open.result.close(); done(ask.result); };
+            job.onerror = () => fail(job.error);
+        };
+    });
+}
+
+/* =====================================================================
+   4. The app's state: all pages, and the robot
+   ===================================================================== */
+let store = null;
+let pages = [];            // { file, it }, by page number
+let awayPages = [];
+let robot = { file: null, it: ROBOT.fresh() };
+let now = null;            // the page being made: { file, base, it }
+
+async function loadAll() {
+    let foundRobot = null;
+    const load = async (away) => {
+        const found = [];
+        for (const file of await store.names(away)) {
+            if (!/\.md$/i.test(file)) continue;
+            const raw = await store.read(file, away);
+            if (hasTag(PAGE, raw)) found.push({ file, it: readFile(PAGE, raw) });
+            else if (!away && !foundRobot && hasTag(ROBOT, raw)) foundRobot = { file, it: readFile(ROBOT, raw) };
+        }
+        return found.sort((a, b) => a.it.number - b.it.number || a.file.localeCompare(b.file));
+    };
+    const main = await load(false), away = await load(true);
+    pages = main;
+    awayPages = away;
+    robot = foundRobot || { file: null, it: ROBOT.fresh() };
+}
+
+// Saves one file. Reads it again just before writing, in case another program changed it.
+async function saveFile(form, file, before, after) {
+    if (file) {
+        let disk = null;
+        try { disk = await store.read(file); }
+        catch (e) { if (e.name !== "NotFoundError") throw e; }
+        if (disk !== null) {
+            const there = readFile(form, disk);
+            const clash = Object.keys(after).some((n) => !same(before[n], after[n]) && !same(there[n], before[n]) && !same(there[n], after[n]));
+            if (!clash) {
+                const text = applyChanges(form, disk, before, after);
+                if (text !== disk) await store.write(file, text);
+                return { file, copy: false, it: readFile(form, text) };
+            }
+        }
+        // Changed in two places, or gone: keep this version as its own file
+        const name = await freeName(store, disk === null ? after.title : [...fileNameFor(after.title)].slice(0, 54).join("") + " (from Same Ink)");
+        await store.write(name, freshFile(form, after));
+        return { file: name, copy: disk !== null, it: readFile(form, freshFile(form, after)) };
+    }
+    if (form === PAGE) {
+        await loadAll();
+        after.number = Math.max(0, ...pages.map((p) => p.it.number), ...awayPages.map((p) => p.it.number)) + 1;
+    }
+    const name = await freeName(store, after.title);
+    await store.write(name, freshFile(form, after));
+    return { file: name, copy: false, it: readFile(form, freshFile(form, after)) };
+}
+
+// Copies first, checks the copy, and only then removes the original
+async function movePage(file, toAway) {
+    const text = await store.read(file, !toAway);
+    const name = await freeName(store, file.replace(/\.md$/i, ""), toAway);
+    await store.write(name, text, toAway);
+    if (await store.read(name, toAway) !== text) throw new Error("The copy didn't match, so nothing was moved.");
+    await store.remove(file, !toAway);
+    return name;
+}
+
+// Saves happen one after another, so quick typing can't make them overtake each other
+let line = Promise.resolve();
+const inLine = (job) => (line = line.then(job, job));
+
+// Runs something that touches files, and says so plainly if it fails
+async function attempt(what, job) {
+    try { return { ok: true, value: await job() }; }
+    catch (e) {
+        if (e && e.name === "AbortError") return { ok: false };
+        say(what + (e && e.name === "QuotaExceededError" ? " This browser has no room left." : " " + ((e && e.message) || "The browser didn't say why.")), { bad: true });
+        return { ok: false };
+    }
+}
+
+// Unfinished work is kept in the browser at every key press, until it is safely in its file
+function keepDraft() {
+    try { localStorage.setItem(NOTE + "draft", JSON.stringify(now)); } catch { /* the file save will report a full browser */ }
+}
+function readDraft() {
+    try { const d = JSON.parse(localStorage.getItem(NOTE + "draft")); return d && d.it && d.it.ink ? d : null; } catch { return null; }
+}
+function dropDraft() { localStorage.removeItem(NOTE + "draft"); }
+
+let saveTimer = 0;
+function saveSoon() {
+    keepDraft();
+    clearTimeout(saveTimer);
+    if (now.file) saveTimer = setTimeout(saveNow, 1200);
+}
+// Saves the page being made. The words stay on screen whatever happens.
+function saveNow() {
+    clearTimeout(saveTimer);
+    const page = now;
+    if (!page) return Promise.resolve({ ok: true });
+    return inLine(() => attempt("This page couldn't be saved. Your words are still here, and kept in the browser.", async () => {
+        const it = structuredClone(page.it);
+        if (!it.title.trim()) it.title = NAMELESS;
+        const done = await saveFile(PAGE, page.file, page.base, it);
+        page.file = done.file;
+        page.base = done.it;             // exactly what the file says now
+        page.it.number = it.number;
+        if (now === page && same({ ...page.it, title: it.title }, it)) dropDraft();
+        if (done.copy) say("This page was also changed in another program. Both versions are kept, and yours is now \"" + done.file + "\".");
+        else if ($("message").classList.contains("bad")) hush();
+    }));
+}
+
+/* =====================================================================
+   5. The robot, his cape and his companions
+   ===================================================================== */
+const INK = "#1c120b", DEEP = "#312216", BARE = "#e6c090", WORN = "#8c6645";
+
+// Every shape of the robot, on a sheet of 200 by 260. "both" is drawn twice, once mirrored.
+const BODY = {
+    cape: { one: ["M80 60C58 66 34 94 0 116L-44 130 -28 138 -58 158 -30 161 -52 190 -18 181 -34 214 -2 198 -10 232 20 210 20 246 46 220 62 242 76 212 98 198 124 66Z"] },
+    feet: { both: ["M76 150 95 157 90 194 68 190Z", "M69 188a10 10 0 1 0 20 2 10 10 0 1 0-20-2Z", "M66 202 89 205 90 238 60 238Z", "M58 240 92 240 95 254 50 254Z"] },
+    hands: { both: ["M52 86 71 88 68 118 52 118Z", "M53 122a7 7 0 1 0 14 0 7 7 0 1 0-14 0Z", "M47 128 71 127 76 156 49 158Z", "M48 160 76 158 78 172 70 182 54 181 46 171Z", "M46 76Q54 54 80 61L82 84 58 92 45 88Z"] },
+    chest: { one: ["M74 61 126 61 137 82 125 113 75 113 63 82Z", "M82 115 118 115 114 135 86 135Z", "M76 137 124 137 128 150 109 160 100 153 91 160 72 150Z"] },
+    head: { one: ["M94 50 106 50 108 61 92 61Z", "M84 15Q100 2 116 15L121 33 115 48 107 55 93 55 85 48 79 33Z", "M75 32a6 7 0 1 0 12 0 6 7 0 1 0-12 0Z", "M113 32a6 7 0 1 0 12 0 6 7 0 1 0-12 0Z"] }
+};
+// Light lines scratched into the ink
+const SCRATCH = {
+    cape: { one: "M74 74C50 98 18 124-34 134M76 84C52 112 16 142-44 157M80 94C56 132 18 164-38 184M86 104C64 148 34 178-20 206M92 116C78 156 48 188 0 220M96 128C86 166 66 194 30 230M99 140C94 172 84 194 64 230M30 104 6 140M8 128-22 166M44 132 20 178" },
+    feet: { both: "M76 160 84 162M74 170 86 172M73 180 84 182M68 212 80 213M66 222 84 223M65 231 78 231M60 247H88" },
+    hands: { both: "M56 96H66M55 104H64M52 136 68 135M53 145 70 143M56 161V178M63 160V180M70 160V179M52 74Q62 64 76 68" },
+    chest: { one: "M80 66 71 82 82 106M120 66 129 82 118 106M86 121H114M87 127H113M82 144H95M105 144H118" },
+    head: { one: "M100 6V22M92 9 91 20M108 9 109 20M95 44V52M100 44V53M105 44V52M88 40Q100 44 112 40" }
+};
+// Where patches are sewn on the cape, one for each finished page
+const PATCHES = [[8,150],[40,112],[-16,150],[30,182],[14,122],[46,204],[-6,178],[34,146],[60,216],[-34,142],[18,200],[56,98],[2,198],[28,160],[-26,172],[42,166],[36,128],[14,172],[50,186],[-10,132],[30,212],[24,140],[-14,190],[62,200]];
+
+function robotDrawing({ patches = 0, still = true, onpart = null } = {}) {
+    const box = draw("svg", { class: "robot", viewBox: "-64 0 270 262", role: "img", "aria-label": "The robot, in a torn cape" + (patches ? " with " + patches + (patches === 1 ? " patch" : " patches") : "") });
+    const body = draw("g", { filter: "url(#rough)" });
+    for (const name of ["cape", "feet", "hands", "chest", "head"]) {
+        const part = draw("g", { class: "part", "data-part": name, stroke: WORN, "stroke-width": ".9", onclick: onpart && (() => onpart(name)) });
+        const shapes = (mirror) => {
+            const g = draw("g", { transform: mirror ? "translate(200) scale(-1 1)" : null });
+            for (const d of [...(mirror ? [] : BODY[name].one || []), ...(BODY[name].both || [])]) {
+                g.append(draw("path", { d, fill: INK }), draw("path", { d, fill: "url(#hatch)", stroke: "none", opacity: name === "cape" ? ".5" : mirror ? ".28" : ".62" }));
+            }
+            const lines = SCRATCH[name];
+            g.append(draw("path", { d: (mirror ? "" : lines.one || "") + (lines.both || ""), fill: "none", stroke: "#b6875b", "stroke-width": ".9" }));
+            return g;
+        };
+        part.append(shapes(false));
+        if (BODY[name].both) part.append(shapes(true));
+        if (name === "cape") {
+            PATCHES.slice(0, patches).forEach(([x, y], i) => part.append(draw("g", { transform: "translate(" + x + " " + y + ") rotate(" + ((i * 47) % 50 - 25) + ")" },
+                draw("path", { d: "M-8-7 7-8 8 7-7 8Z", fill: i % 3 ? WORN : "#a67c55", stroke: BARE, "stroke-width": "1", "stroke-dasharray": "2 1.4" }))));
+        }
+        if (name === "chest") {
+            part.append(draw("circle", { cx: 100, cy: 86, r: 13, fill: WORN, stroke: BARE }), draw("circle", { cx: 100, cy: 86, r: 10, fill: INK }),
+                draw("path", { d: "M100 78C97 83 94 86 94 89a6 5.4 0 0 0 12 0C106 86 103 83 100 78Z", fill: BARE, stroke: "none" }));
+        }
+        if (name === "head") part.append(draw("path", { d: "M86 29 97 34 96 38 88 35ZM114 29 103 34 104 38 112 35Z", fill: BARE, stroke: "none" }));
+        body.append(part);
+    }
+    box.append(body);
+    return box;
+}
+
+const MATES = {
+    round: "M20 3a11 10 0 1 0 .1 0ZM13 24H27L30 38H10ZM12 40H18V49H11ZM22 40H28L29 49H22ZM6 25 10 26 8 38 4 36ZM34 25 30 26 32 38 36 36Z",
+    horned: "M12 2 14 9H26L28 2 30 12 27 21H13L10 12ZM11 22H29L36 48 28 45 24 49 20 45 15 49 11 45 4 48Z",
+    beast: "M4 22 10 25H26L30 14 32 18 38 17 39 25 33 28 31 35 33 48H28L26 37H15L13 48H8L9 34 5 28 1 14Z",
+    eared: "M11 3 16 9H24L29 3 30 17 25 23H15L10 17ZM14 25H26L30 41H10ZM13 42H18V49H12ZM22 42H27L28 49H22Z"
+};
+const MATE_EYES = { round: [15, 13, 25, 13], horned: [16, 14, 24, 14], beast: [33, 21], eared: [16, 14, 24, 14] };
+function mateDrawing(shape) {
+    const eyes = MATE_EYES[shape], g = draw("g", { filter: "url(#rough)" }, draw("path", { d: MATES[shape], fill: INK, stroke: WORN, "stroke-width": ".6" }),
+        draw("path", { d: MATES[shape], fill: "url(#hatch)", opacity: ".45" }));
+    for (let i = 0; i < eyes.length; i += 2) g.append(draw("circle", { cx: eyes[i], cy: eyes[i + 1], r: 2.2, fill: BARE }));
+    return draw("svg", { viewBox: "0 0 40 52", "aria-hidden": "true" }, g);
+}
+
+// Everyone who can come along: companions you named, and monsters he took with him
+function everyone() {
+    const joined = pages.filter((p) => p.it.ending === "joined" && !p.it.corked).map((p) => ({ name: oneLine(p.it.title).replace(/,/g, ""), page: p.it }));
+    const friends = readFriends(robot.it.friends).filter((f) => !joined.some((j) => j.name === f.name));
+    return [...friends, ...joined];
+}
+function mateFigure(name) {
+    const who = everyone().find((m) => m.name === name) || { shape: "round" };
+    return make("div", { class: "mate" }, who.page ? thumb({ ...who.page, ending: "", story: "" }) : mateDrawing(who.shape), make("span", { text: name }));
+}
+
+/* =====================================================================
+   6. The ink. A monster is a field of numbers: the lowest ones are the last to dry.
+   ===================================================================== */
+const W = 240, H = 200;                 // the grid the ink lives on. Shapes are drawn on a sheet half that size.
+
+const mirrored = (d) => { const p = new Path2D(); p.addPath(new Path2D(d)); p.addPath(new Path2D(d), new DOMMatrix([-1, 0, 0, 1, 120, 0])); return p; };
+const WING = "M57 38 48 27 34 12 16 4 1 2 11 11 3 13 14 21 5 25 17 31 8 37 21 40 14 48 28 48 24 57 37 53 34 61 46 56 57 54Z";
+
+// Each family pulls the same ink into its own outline
+const OUTLINES = {
+    angel(c) {
+        c.fill(mirrored(WING));
+        c.beginPath(); c.ellipse(60, 21, 7, 9, 0, 0, 7); c.fill();
+        c.fill(mirrored("M60 28 52 30 46 34 44 46 50 45 54 58 45 90 52 87 55 97 60 80ZM54 18 44 13 45 3 50 9 58 13Z"));
+        c.lineWidth = 1.8; c.beginPath(); c.ellipse(60, 4, 11, 2.8, 0, 0, 7); c.stroke();
+        c.lineWidth = 2; c.stroke(new Path2D("M80 16V98M80 6 76 18H84Z"));
+    },
+    pirate(c) {
+        c.fill(new Path2D("M10 64 30 71 86 71 110 58 104 78 94 90 28 90 17 80ZM56 15 41 19 36 42 58 39ZM60 12 82 17 87 42 60 39ZM58 43 34 46 31 65 58 63ZM60 43 87 46 91 65 60 63ZM22 28 34 32 31 48 17 47ZM20 50 29 51 28 64 14 62ZM92 27 104 32 107 49 92 47ZM92 50 107 52 104 60 92 63Z"));
+        c.lineWidth = 2; c.stroke(new Path2D("M59 3V72M27 20V70M92 18V68M108 60 119 47M59 4 74 7 68 10 73 13 59 12M27 21 16 23 27 27"));
+        c.lineWidth = 2.6; c.stroke(new Path2D("M4 93Q12 86 20 93T36 93 52 93 68 93 84 93 100 93 116 93"));
+    },
+    agent(c) {
+        c.beginPath(); c.ellipse(60, 21, 22, 3.6, -.06, 0, 7); c.fill();
+        c.fill(new Path2D("M46 21 49 5 60 9 71 4 74 20ZM51 22H69L68 33 60 39 52 33ZM52 35 60 43 68 35 76 38 86 43 91 68 84 71 83 97 65 97 60 72 56 97 37 97 36 71 29 68 34 43 44 38ZM86 70H101V83H86Z"));
+        c.lineWidth = 1.6; c.stroke(new Path2D("M90 70V66H97V70"));
+    },
+    double(c) {
+        c.save(); c.translate(23, 1); c.scale(.37, .37);
+        for (const part of Object.values(BODY)) {
+            for (const d of part.one || []) c.fill(new Path2D(d));
+            for (const d of part.both || []) { c.fill(new Path2D(d)); c.save(); c.translate(200, 0); c.scale(-1, 1); c.fill(new Path2D(d)); c.restore(); }
+        }
+        c.restore();
+    },
+    other(c, random) {
+        c.beginPath(); c.ellipse(60, 38, 17 + random() * 9, 16 + random() * 9, 0, 0, 7); c.fill();
+        for (let i = 0; i < 5; i++) {                        // arms, or legs, or neither
+            const x = 6 + random() * 22, y = 44 + i * 3, ex = 12 + random() * 42, ey = (random() < .3 ? 6 : 55) + random() * 40, bend = random() * 40;
+            for (const side of [-1, 1]) for (let t = 0; t < 1; t += .04) {
+                const u = 1 - t, px = u * u * x + 2 * u * t * (x + bend) + t * t * ex, py = u * u * y + 2 * u * t * (y + 6) + t * t * ey;
+                c.beginPath(); c.arc(60 + side * px, py, 6.2 * u + .9, 0, 7); c.fill();
+            }
+        }
+        if (random() < .55) c.fill(mirrored("M52 28 42 " + (4 + random() * 9) + " 57 22Z"));
+    }
+};
+// Lines scratched into each family, so it reads as a drawing and not as a stain
+const DETAILS = {
+    angel: "M52 34 36 20 14 9M50 40 32 30 14 24M50 45 32 39 18 36M51 50 36 48 24 47M68 34 84 20 106 9M70 40 88 30 106 24M70 45 88 39 102 36M69 50 84 48 96 47M53 36 60 40 67 36M54 46H66M55 52H65M57 60 53 84M63 60 67 84",
+    pirate: "M16 68 104 65M18 75 102 73M22 82 98 81M45 25 54 24M66 24 78 26M40 52 54 50M64 50 84 52M68 28a4 4 0 1 0 .1 0M66 36 74 41M74 36 66 41M36 77V80M50 77V80M64 77V80M78 77V80",
+    agent: "M48 18 72 17M52 37 60 58 68 37M60 44V92M60 45 57 54 60 60 63 54ZM40 46 41 68M80 46 79 68M44 78H52M68 78H76",
+    double: "M53 24H67M54 45H66M44 32 45 40M76 32 75 40M50 62 52 70M70 62 68 70",
+    other: ""
+};
+
+// Smooth random hills, used for ragged edges
+function hills(random) {
+    const N = 64, box = Float32Array.from({ length: N * N }, random);
+    const at = (x, y) => {
+        const xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
+        const p = (i, j) => box[((yi + j) & 63) * N + ((xi + i) & 63)];
+        return (p(0, 0) * (1 - u) + p(1, 0) * u) * (1 - v) + (p(0, 1) * (1 - u) + p(1, 1) * u) * v;
+    };
+    return (x, y) => at(x, y) * .55 + at(x * 2.1 + 9, y * 2.1 + 4) * .29 + at(x * 4.3 + 21, y * 4.3 + 17) * .16;
+}
+
+const howBig = (ink) => .34 + .66 * Math.sqrt(ink / MOST);
+const place = (c, size) => { c.translate(W / 2, H * .53); c.scale(size * 2, size * 2); c.translate(-60, -53); };
+
+const fields = new Map();
+function inkField(kind, seed, ink) {
+    const id = kind + seed + ":" + ink;
+    if (fields.has(id)) return fields.get(id);
+    const random = randomFrom(seed), noise = hills(random), size = howBig(ink);
+    const c = make("canvas", { width: W, height: H }).getContext("2d", { willReadFrequently: true });
+    c.save(); place(c, size); OUTLINES[kind](c, randomFrom(seed + 5)); c.restore();
+    for (let i = 0; i < 26; i++) {                           // drops that jumped off
+        const a = random() * 7, far = (40 + random() * 62) * size, r = (.6 + random() ** 3 * 3.4) * size + .4;
+        c.beginPath(); c.arc(W / 2 + Math.cos(a) * far * 1.1, H * .53 + Math.sin(a) * far, r, 0, 7); c.fill();
+    }
+    const px = c.getImageData(0, 0, W, H).data, N = W * H;
+    // How far each spot is from the outline: in[] counts inward, out[] counts outward
+    const measure = (inside) => {
+        const d = new Float32Array(N);
+        for (let i = 0; i < N; i++) d[i] = (px[i * 4 + 3] > 127) === inside ? 999 : 0;
+        const look = (i, x, y, s) => {
+            let m = d[i];
+            if (!m) return;
+            const up = y - s >= 0 && y - s < H, side = x - s >= 0 && x - s < W, other = x + s >= 0 && x + s < W;
+            if (side) m = Math.min(m, d[i - s] + 1);
+            if (up) { m = Math.min(m, d[i - s * W] + 1); if (side) m = Math.min(m, d[i - s * W - s] + 1.41); if (other) m = Math.min(m, d[i - s * W + s] + 1.41); }
+            d[i] = m;
+        };
+        for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) look(i, x, y, 1);
+        for (let y = H - 1, i = N - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--, i--) look(i, x, y, -1);
+        return d;
+    };
+    const inner = measure(true), outer = measure(false), f = new Float32Array(N), even = kind !== "pirate";
+    let count = 0;
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+        const nx = even ? Math.abs(x - W / 2) : x;
+        f[i] = outer[i] - inner[i] + (noise(nx / 9, y / 9) - .5) * 5.5;
+        if (f[i] < 0) count++;
+    }
+    const made = { f, order: Float32Array.from(f).sort(), count, noise };
+    fields.set(id, made);
+    if (fields.size > 14) fields.delete(fields.keys().next().value);
+    return made;
+}
+
+// Draws the monster with `left` of its ink still in it. The area it covers is exactly its share of the ink.
+function paintInk(canvas, page, left, sharp = 3) {
+    const { kind, seed, ink, eyes } = page, w = W * sharp, h = H * sharp;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const c = canvas.getContext("2d");
+    c.clearRect(0, 0, w, h);
+    if (!ink) return;
+    const { f, order, count, noise } = inkField(kind, seed, ink);
+    const wet = Math.round(count * Math.max(0, Math.min(1, left / ink)));
+    const level = wet ? order[wet] : order[0] - 5;
+    const image = c.createImageData(w, h), out = image.data;
+    for (let y = 0, i = 0; y < h; y++) {
+        const gy = Math.min(H - 1.001, y / sharp), y0 = gy | 0, ty = gy - y0;
+        for (let x = 0; x < w; x++, i += 4) {
+            const gx = Math.min(W - 1.001, x / sharp), x0 = gx | 0, tx = gx - x0, at = y0 * W + x0;
+            const v = (f[at] * (1 - tx) + f[at + 1] * tx) * (1 - ty) + (f[at + W] * (1 - tx) + f[at + W + 1] * tx) * ty;
+            const edge = Math.abs(v);
+            if (v > level + 1 && edge > 1) continue;
+            let a = Math.max(0, Math.min(1, (level - v) * sharp * .5 + .5));
+            const deep = level - v;
+            // Thin scratches near the edges, the way the old map is engraved
+            if (a > 0 && deep < 9 && Math.sin((gx * .75 + gy * 1.25) * 1.5) > .35 + deep * .075 && noise(gx / 5 + 30, gy / 5) > .44) a *= .42;
+            if (edge < .8) a = Math.max(a, .5 * (1 - edge / .8));      // the outline stays when the ink has gone
+            out[i] = 28; out[i + 1] = 18; out[i + 2] = 11; out[i + 3] = a * 255;
+        }
+    }
+    c.putImageData(image, 0, 0);
+    if (DETAILS[kind]) {
+        c.save(); c.globalCompositeOperation = "source-atop"; c.scale(sharp, sharp); place(c, howBig(ink));
+        c.strokeStyle = "rgba(182,135,91,.8)"; c.lineWidth = .7; c.stroke(new Path2D(DETAILS[kind])); c.restore();
+    }
+    for (const [x, y] of eyes) paintEye(c, x / 100 * w, y / 100 * h, sharp * (kind === "other" ? 2.4 + 5 * howBig(ink) : 2 + 2.6 * howBig(ink)), x > 50 ? -1 : 1);
+}
+function paintEye(c, x, y, r, side) {
+    c.save(); c.translate(x, y); c.rotate(.3 * side); c.scale(side, 1);
+    c.beginPath(); c.moveTo(-r * 1.25, -r * .25); c.quadraticCurveTo(0, -r * .9, r * 1.25, r * .1); c.quadraticCurveTo(0, r * .95, -r * 1.25, -r * .25);
+    c.lineWidth = r * .45; c.strokeStyle = INK; c.stroke(); c.fillStyle = BARE; c.fill();
+    c.fillStyle = INK; c.beginPath(); c.ellipse(r * .12, r * .02, r * .2, r * .5, 0, 0, 7); c.fill();
+    c.restore();
+}
+
+const inkLeft = (it) => Math.max(0, it.ink - countWords(it.story));
+
+function bottleDrawing(look = "") {
+    return draw("svg", { class: look, viewBox: "0 0 120 100", role: "img", "aria-label": "A corked bottle" }, draw("g", { filter: "url(#rough)" },
+        draw("path", { d: "M53 20V37C38 42 34 50 34 62V84Q34 92 43 92H77Q86 92 86 84V62C86 50 82 42 67 37V20Z", fill: "none", stroke: INK, "stroke-width": "3" }),
+        draw("path", { d: "M37 58Q48 53 60 58T83 57V83Q83 89 77 89H43Q37 89 37 83Z", fill: INK }),
+        draw("path", { d: "M52 9 68 8 67 24 53 24Z", fill: WORN, stroke: INK, "stroke-width": "2" }),
+        draw("path", { d: "M42 66V80M46 72V84M55 13V20M61 12V20", stroke: "#b6875b", "stroke-width": "1.2" })));
+}
+
+// A small picture of how a page stands: thin, burst, walking off, behind bars, or in a bottle
+function thumb(it) {
+    if (it.corked) return bottleDrawing();
+    const canvas = make("canvas", { width: W, height: H, "aria-hidden": "true" }), c = canvas.getContext("2d");
+    if (!it.ending) paintInk(canvas, it, inkLeft(it), 1);
+    else if (it.ending === "finish") {
+        const random = randomFrom(it.seed + 9), big = howBig(it.ink);
+        c.fillStyle = INK; c.globalAlpha = .82; c.translate(W / 2, H * .55);
+        for (let i = 0; i < 46; i++) {
+            const a = random() * 6.3, far = random() ** .7 * 88 * big, r = 1 + random() * 11 * big * (1 - far / 110);
+            c.save(); c.rotate(a); c.beginPath(); c.ellipse(far, 0, r * (1 + far / 34), Math.max(.8, r * .7), 0, 0, 7); c.fill(); c.restore();
+        }
+    } else if (it.ending === "free") {
+        const small = make("canvas"); paintInk(small, it, it.ink, 1);
+        c.drawImage(small, 128, 22, 108, 90);
+        c.fillStyle = DEEP;
+        for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(16 + i * 16, 178 - i * 9 + (i % 2) * 8, 4.6 - i * .32, 2.6 - i * .16, -.5, 0, 7); c.fill(); }
+    } else {
+        paintInk(canvas, it, it.ink, 1);
+        if (it.ending === "locked") {
+            c.lineWidth = 9; c.strokeStyle = "#a67c55"; bars(); c.lineWidth = 5; c.strokeStyle = DEEP; bars();
+        } else { c.lineWidth = 1.5; c.strokeStyle = DEEP; for (const r of [92, 96]) { c.beginPath(); c.arc(W / 2, H / 2, r, 0, 7); c.stroke(); } }
+    }
+    function bars() { c.beginPath(); for (let x = 30; x <= 210; x += 30) { c.moveTo(x, 8); c.lineTo(x + 1, 194); } c.moveTo(18, 14); c.lineTo(222, 12); c.moveTo(18, 188); c.lineTo(222, 189); c.stroke(); }
+    return canvas;
+}
+
+/* =====================================================================
+   7. The board: slips of paper, one at a time, only when asked
+   ===================================================================== */
+const SLIPS = [
+    ["Prompt", "It knows one thing about the robot that nobody should know."],
+    ["Prompt", "Start with the sound it makes when it thinks it's alone."],
+    ["Prompt", "The robot has been here before. Something has been moved."],
+    ["Prompt", "One of the companions is the first to see it."],
+    ["Prompt", "It offers him a deal, and the deal is fair."],
+    ["Prompt", "The robot has to get past it without a weapon."],
+    ["Prompt", "It's raining, and the robot isn't waterproof."],
+    ["Prompt", "He's late. It has been waiting politely."],
+    ["Word", "Brazen: bold, and not sorry about it."],
+    ["Word", "Lurch: to move suddenly, as if the floor had tipped."],
+    ["Word", "Ominous: giving you the feeling that something bad is coming."],
+    ["Word", "Valiant: brave when it would be easier not to be."],
+    ["Word", "Skulk: to stay out of sight because you're up to something."],
+    ["Word", "Relent: to finally give way, after a long time of not doing it."],
+    ["Word", "Clamber: to climb using hands and feet, without much grace."],
+    ["Word", "Smolder: to burn slowly, with smoke and no flame."],
+    ["How stories work", "If he wins at once, nobody believes he was in danger."],
+    ["How stories work", "Say what he does with his hands. The feeling will follow."],
+    ["How stories work", "A villain who thinks he's right is worse than one who knows he isn't."],
+    ["How stories work", "Short sentences run. Long ones creep up on you."],
+    ["How stories work", "Let the plan go wrong once."],
+    ["How stories work", "You can start in the middle. Nobody will mind."]
+];
+let lastSlip = -1;
+function board() {
+    const slip = make("div", { class: "slip", role: "status", hidden: true }), text = make("p");
+    slip.append(text);
+    const button = key("Pull a slip from the board", () => {
+        let n; do n = Math.floor(Math.random() * SLIPS.length); while (n === lastSlip);
+        lastSlip = n;
+        text.replaceChildren(make("strong", { text: SLIPS[n][0] + ". " }), SLIPS[n][1]);
+        slip.hidden = false;
+        button.textContent = "Pull another";
+    });
+    return [slip, make("div", { class: "keys" }, button)];
+}
+
+/* =====================================================================
+   8. Views
+   ===================================================================== */
+let view = "welcome";
+let sheetNumber = Infinity;             // which sheet of the map is unfolded
+
+function show(name, ...content) {
+    view = name;
+    document.body.className = name === "fight" ? "fighting" : "";
+    $("main").replaceChildren(...content.flat(Infinity).filter(Boolean));
+    for (const b of $("nav").children) b.dataset.go === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+    $("nav").hidden = $("where").hidden = !store;
+    $("cork").hidden = !["pour", "fight", "read"].includes(name);
+    if (store) $("where").textContent = store.label;
+    scrollTo(0, 0);
+    const title = $("main").querySelector("h1");
+    if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+}
+const patches = () => pages.filter((p) => p.it.ending).length;
+
+/* ---------- Welcome, and choosing where pages are kept ---------- */
+async function useFolder(handle, isNew) {
+    const next = folderStore(handle), old = store;
+    store = next;
+    try {
+        let moved = 0;
+        if (isNew) {
+            // Pages made in the browser come along. Copies are checked before the originals are set aside.
+            const box = browserStore.box();
+            for (const away of [false, true]) for (const [name, text] of Object.entries(box[browserStore.side(away)])) {
+                const free = await freeName(next, name.replace(/\.md$/i, ""), away);
+                await next.write(free, text, away);
+                if (await next.read(free, away) !== text) throw new Error("A copy didn't match. Everything is still in the browser.");
+                moved++;
+            }
+            if (moved) { localStorage.setItem(NOTE + "moved", JSON.stringify(box)); localStorage.removeItem(NOTE + "files"); }
+        }
+        await loadAll();
+        await memory("readwrite", (s) => s.put(handle, "folder"));
+        localStorage.setItem(NOTE + "where", "folder");
+        begin();
+        if (moved) say("Your " + moved + (moved === 1 ? " file is" : " files are") + " now in the folder " + handle.name + ".");
+    } catch (e) { store = old; throw e; }
+}
+async function useBrowser() {
+    store = browserStore;
+    await loadAll();
+    localStorage.setItem(NOTE + "where", "browser");
+    begin();
+}
+// After opening: an unfinished page first, otherwise the map
+function begin() {
+    const draft = readDraft();
+    if (!draft) return mapView();
+    now = { file: draft.file, base: draft.base, it: { ...PAGE.fresh(), ...draft.it } };
+    if (now.it.corked) { corkedView(); return void saveNow(); }
+    now.file ? fightView() : pourView();
+    say("You left this page unfinished, so here it is.");
+}
+
+function placeButtons(remembered) {
+    const canPick = "showDirectoryPicker" in window;
+    const row = make("div", { class: "keys" });
+    if (remembered) row.append(key("Open the folder " + remembered.name, () => attempt("The folder couldn't be opened.", async () => {
+        if (await remembered.requestPermission({ mode: "readwrite" }) !== "granted") throw new Error("The browser needs your permission first.");
+        await useFolder(remembered, false);
+    }), "go"));
+    if (canPick) row.append(key(remembered ? "Pick another folder" : "Pick a folder", () => attempt("The folder couldn't be used.",
+        async () => useFolder(await window.showDirectoryPicker({ mode: "readwrite", id: "same-ink" }), true)), remembered ? "" : "go"));
+    row.append(key("Keep pages in this browser", () => attempt("The browser wouldn't keep anything.", useBrowser)));
+    return [row, make("p", { class: "small", text: canPick
+        ? "In a folder, each page is a plain .md file you can open anywhere. In the browser, pages are lost if you clear its data. Pages already in the browser are copied into a folder you pick."
+        : "This browser can't save into folders, so pages stay in the browser. They are lost if you clear its data. Chrome and Edge can use a folder." })];
+}
+
+function welcomeView(remembered) {
+    const demo = { ...PAGE.fresh(), kind: "other", ink: 16, seed: 77, eyes: [[43, 38], [57, 38]] };
+    const canvas = make("canvas", { role: "img", "aria-label": "A small ink monster with two eyes" });
+    const caption = make("p", { class: "caption", role: "status", text: "It's made of ink. So are your words." });
+    const paint = () => paintInk(canvas, { ...demo, ink: 90 }, 90 * inkLeft(demo) / demo.ink);
+    paint();
+    show("welcome", make("div", { class: "desk" },
+        make("div", { class: "scene" }, make("div", { class: "stage" }, canvas), caption),
+        make("div", {},
+            make("h1", { text: "You make the monster. Then you send the robot in." }),
+            make("p", { text: "There is only one well of ink here. The monster is drawn with it, and the story is written with it. Every word you write takes a drop out of the monster." }),
+            make("label", { for: "try", text: "Try it on this small one" }),
+            make("textarea", { id: "try", rows: 3, placeholder: "The robot walked up to it and...", oninput: (e) => {
+                demo.story = e.target.value; paint();
+                caption.textContent = inkLeft(demo) ? "It's getting thinner." : "It's dry. That's the whole idea.";
+            } }),
+            make("h2", { text: "Where should your pages be kept?" }),
+            placeButtons(remembered))));
+}
+
+function whereView() {
+    show("where", make("div", { class: "reading" },
+        make("h1", { text: "Where your pages are kept" }),
+        make("p", { text: store.kind === "folder" ? "They are .md files in the folder you picked. The folder isn't locked, so anyone who uses this computer can read them." : "They are in this browser, on this computer. Clearing the browser's data deletes them, so a folder is safer." }),
+        placeButtons(null),
+        make("h2", { text: "Put away" }),
+        awayPages.length ? null : make("p", { text: "Nothing is put away." }),
+        awayPages.map((p) => make("div", { class: "friend" }, make("span", { text: "Page " + p.it.number + ", " + p.it.title }),
+            key("Bring it back", async () => { if ((await attempt("It couldn't be brought back.", async () => { await movePage(p.file, false); await loadAll(); })).ok) mapView(); })))));
+}
+
+/* ---------- The Map: eight places round the robot, then another sheet ---------- */
+function wheelDrawing() {
+    const g = draw("svg", { class: "wheel", viewBox: "-100 -100 200 200", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": ".6" });
+    for (const r of [97, 93, 60]) g.append(draw("circle", { r }));
+    let d = "";
+    for (let a = 0; a < 360; a += 15) { const x = Math.cos(a * Math.PI / 180), y = Math.sin(a * Math.PI / 180); d += "M" + x * 20 + " " + y * 20 + "L" + x * 97 + " " + y * 97; }
+    g.append(draw("path", { d, "stroke-width": ".35" }));
+    return g;
+}
+function mapView() {
+    now = null;
+    const last = Math.max(0, Math.ceil(pages.length / 8) - 1);
+    sheetNumber = Math.min(last, Math.max(0, sheetNumber));
+    const here = pages.slice(sheetNumber * 8, sheetNumber * 8 + 8);
+    const middle = make("div", { class: "middle" }, wheelDrawing(), robotDrawing({ patches: patches() }),
+        make("div", { class: "crew" }, everyone().slice(-8).map((m) => mateFigure(m.name))));
+    const places = here.map((p) => make("button", { type: "button", class: "place", onclick: () => openPage(p) },
+        thumb(p.it), make("span", { class: "name", text: p.it.title }),
+        make("span", { class: "num", text: "Page " + p.it.number + (p.it.corked ? ", corked" : p.it.ending ? ", " + ENDINGS[p.it.ending].told : ", still there") })));
+    const turn = (by) => () => { sheetNumber += by; mapView(); };
+    const fold = last > 0 && make("div", { class: "fold" }, sheetNumber > 0 && key("Fold back", turn(-1)),
+        make("span", { class: "hand", text: "Sheet " + (sheetNumber + 1) + " of " + (last + 1) }), sheetNumber < last && key("Unfold the next sheet", turn(1)));
+    show("map",
+        make("h1", { text: "The Robot Story" }),
+        pages.length ? null : make("p", { class: "reading", text: "Nothing on the map yet, and nobody for him to face. Pour the first one." }),
+        make("div", { class: "map" }, places.slice(0, 4), middle, places.slice(4)),
+        fold,
+        make("div", { class: "fold" }, key(pages.length ? "Pour another one" : "Pour the first one", newPage, "go")));
+    placeOnMap(places);
+}
+// Reading order stays by page number, while on a wide sheet the first four sit left of the robot
+function placeOnMap(places) {
+    const spots = [[1, 1], [2, 1], [1, 2], [2, 2], [4, 1], [5, 1], [4, 2], [5, 2]];
+    const wide = matchMedia("(min-width: 880px)").matches;
+    places.forEach((p, i) => { p.style.gridColumn = wide ? spots[i][0] : ""; p.style.gridRow = wide ? spots[i][1] : ""; });
+}
+function openPage(p) {
+    if (p.it.corked) { now = { file: p.file, base: p.it, it: structuredClone(p.it) }; return corkedView(); }
+    if (p.it.ending) return readView(p.file);
+    now = { file: p.file, base: p.it, it: structuredClone(p.it) };
+    fightView();
+}
+
+/* ---------- The Pour: ink, a family, eyes, a name ---------- */
+const newSeed = () => 1 + Math.floor(Math.random() * 999998);
+// A pour you walked away from is still waiting here
+function newPage() {
+    hush();
+    const draft = readDraft();
+    now = draft && !draft.file && !draft.it.corked ? draft : { file: null, base: null, it: { ...PAGE.fresh(), seed: newSeed() } };
+    pourView();
+}
+
+const SIZES = [[1, "A small spill."], [70, "Big enough to stand up."], [130, "Bigger than the robot."], [190, "It covers the sheet."], [MOST, "The well is empty."]];
+
+function pourView() {
+    const it = now.it;
+    const canvas = make("canvas", { role: "img" });
+    const stage = make("div", { class: "stage placing" }, canvas);
+    const caption = make("p", { class: "caption", role: "status" });
+    const rest = make("div", {});
+    const paint = (sharp = 3) => {
+        paintInk(canvas, it, it.ink, sharp);
+        canvas.setAttribute("aria-label", it.ink ? "Ink in the shape of a " + KINDS[it.kind].told + ", with " + it.eyes.length + " eyes" : "An empty sheet");
+        const size = it.ink ? SIZES.filter(([from]) => it.ink >= from).pop()[1] : "An empty sheet.";
+        if (caption.textContent !== size) caption.textContent = size;
+        rest.hidden = !it.ink;
+        back.hidden = !it.ink;
+        pour.disabled = it.ink >= MOST;
+    };
+
+    // Holding the button pours. Letting go decides.
+    let started = 0, from = 0, frame = 0;
+    const step = (t) => {
+        if (!started) started = t;
+        it.ink = Math.min(MOST, Math.round(from + Math.max(1, (t - started) / 1000 * 32)));
+        paint(2);
+        if (it.ink >= MOST) return stop();
+        frame = requestAnimationFrame(step);
+    };
+    const start = () => { if (frame || it.ink >= MOST) return; hush(); started = 0; from = it.ink; frame = requestAnimationFrame(step); };
+    const stop = () => {
+        if (!frame) return;
+        cancelAnimationFrame(frame); frame = 0;
+        it.ink = Math.max(LEAST, it.ink);
+        paint(); keepDraft();
+    };
+    const pour = make("button", { type: "button", class: "key go pour", text: "Hold to pour",
+        onpointerdown: (e) => { if (e.button) return; e.preventDefault(); pour.focus(); try { pour.setPointerCapture(e.pointerId); } catch { /* fine without */ } start(); },
+        onpointerup: stop, onpointercancel: stop, onlostpointercapture: stop, onblur: stop, oncontextmenu: (e) => e.preventDefault(),
+        onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) start(); } },
+        onkeyup: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); stop(); } },
+        // Screen readers and voice control press without holding
+        onclick: (e) => { if (e.detail === 0 && !frame) { it.ink = Math.min(MOST, it.ink + 40); paint(); keepDraft(); } } });
+    const back = key("Pour it back and start over", () => { it.ink = 0; it.seed = newSeed(); it.eyes = []; paint(); keepDraft(); pour.focus(); });
+
+    // Families
+    const families = make("div", { class: "keys", role: "group", "aria-label": "What is it?" }, Object.entries(KINDS).map(([id, k]) => {
+        const b = key(k.name, () => {
+            it.kind = id;
+            for (const other of families.children) other.setAttribute("aria-pressed", String(other === b));
+            paint(); askWants(); keepDraft();
+        });
+        b.setAttribute("aria-pressed", String(it.kind === id));
+        return b;
+    }));
+
+    // Eyes
+    const addEye = (x, y) => { if (it.eyes.length >= 12) return; it.eyes.push([Math.round(x), Math.round(y)]); paint(); keepDraft(); };
+    canvas.addEventListener("click", (e) => {
+        if (!it.ink) return;
+        const r = canvas.getBoundingClientRect();
+        addEye((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
+    });
+    // Roughly where each family has its head, and where eyes go around that
+    const HEAD = { angel: [60, 21], pirate: [59, 54], agent: [60, 28], double: [60, 13], other: [60, 36] };
+    const AROUND = [[-1, 0], [1, 0], [0, 2], [-3, 3], [3, 3], [0, 5], [-2, 7], [2, 7], [-5, 6], [5, 6], [0, 9], [0, 12]];
+    const spareEye = () => {
+        const [x, y] = HEAD[it.kind], [ax, ay] = AROUND[it.eyes.length % AROUND.length], size = howBig(it.ink), wide = it.kind === "other" ? 9 : 4;
+        return [50 + (x - 60 + ax * wide) * size * .833, 53 + (y - 53 + ay * 4) * size];
+    };
+
+    // Name and want
+    const wantsLabel = make("label", { for: "wants" });
+    function askWants() {
+        const lines = Object.keys(PARTS).filter((p) => robot.it[p]);
+        if (it.kind !== "double") wantsLabel.textContent = "What does it want?";
+        else if (!lines.length) wantsLabel.textContent = "It wants the same thing as the robot. What would it do to get it?";
+        else {
+            const p = lines[it.seed % lines.length];
+            wantsLabel.textContent = "It has your robot's " + PARTS[p].name.toLowerCase() + ". \u201c" + PARTS[p].start + " " + robot.it[p] + ".\u201d What does this one use that for?";
+        }
+    }
+    askWants();
+    const people = everyone();
+    const mates = people.length ? make("fieldset", {}, make("legend", { text: "Who comes along?" }), make("div", { class: "ticks" }, people.map((m) =>
+        make("label", {}, make("input", { type: "checkbox", checked: it.mates.includes(m.name), onchange: (e) => {
+            it.mates = e.target.checked ? [...it.mates, m.name] : it.mates.filter((n) => n !== m.name); keepDraft();
+        } }), m.name)))) : null;
+
+    rest.append(
+        make("h2", { text: "What is it?" }), families,
+        make("h2", { text: "Open its eyes" }),
+        make("p", { class: "small", text: "Press on the ink where you want one." }),
+        make("div", { class: "keys" }, key("Open one for me", () => addEye(...spareEye())), key("Close the last one", () => { it.eyes.pop(); paint(); keepDraft(); })),
+        make("h2", { text: "Who is it?" }),
+        make("label", { for: "name", text: "Its name" }),
+        make("input", { type: "text", id: "name", value: it.title, maxlength: 120, autocomplete: "off", oninput: (e) => { it.title = e.target.value; keepDraft(); } }),
+        wantsLabel, fill(make("textarea", { id: "wants", rows: 2, oninput: (e) => { it.wants = e.target.value; keepDraft(); } }), { text: it.wants }, []),
+        mates,
+        make("div", { class: "keys" }, key("Send the robot in", async () => { stop(); if ((await saveNow()).ok) { await attempt("Your pages couldn't be read again.", loadAll); fightView(); } }, "go")));
+    show("pour", make("div", { class: "desk" },
+        make("div", { class: "scene" }, stage, caption),
+        make("div", {}, make("h1", { text: "A new page" }), make("p", { text: "Hold the button and let go when it's big enough. The more you pour, the more words he'll need." }),
+            pour, make("div", { class: "keys" }, back), rest)));
+    paint();
+}
+
+/* ---------- The Fight: every word is written with the monster's ink ---------- */
+function stateOf(share) {
+    if (share >= .97) return "It hasn't noticed him yet.";
+    if (share > .7) return "Its edges are going.";
+    if (share > .4) return "It's getting smaller.";
+    if (share > .12) return "You can see the paper through it.";
+    if (share > 0) return "Not much more than eyes.";
+    return "It's dry.";
+}
+const hasLines = () => Object.entries(PARTS).filter(([id]) => robot.it[id]);
+
+function fightView() {
+    const it = now.it, page = now;
+    const canvas = make("canvas", { role: "img" });
+    const stage = make("div", { class: "stage" }, canvas, robotDrawing({ patches: patches() }));
+    const caption = make("p", { class: "caption", role: "status" });
+    const ending = make("div", {});
+    let left = -1, choice = it.ending || "";
+
+    const paint = () => {
+        const was = left;
+        left = inkLeft(it);
+        if (left === was) return;
+        paintInk(canvas, it, left);
+        const state = stateOf(left / it.ink);
+        if (caption.textContent !== state) caption.textContent = state;
+        canvas.setAttribute("aria-label", it.title + ". " + state);
+        if (was > left && was >= 0) for (let i = 0; i < Math.min(3, was - left); i++) {
+            const d = make("span", { class: "drop", style: "--x:" + Math.round(Math.random() * 160 - 80) + "px;animation-delay:" + i * 90 + "ms", onanimationend: () => d.remove() });
+            if (!matchMedia("(prefers-reduced-motion: reduce)").matches) stage.append(d);
+        }
+        if (!left !== Boolean(ending.children.length)) ending.replaceChildren(...(left ? [] : [verdict()]));
+    };
+
+    // The verdict appears only when the monster is dry, and goes if you take words back
+    function verdict() {
+        const close = key("Close the page", async () => {
+            it.ending = choice;
+            if (!(await saveNow()).ok) { it.ending = ""; return; }
+            if ((await attempt("Your pages couldn't be read again.", loadAll)).ok) { sheetNumber = Infinity; readView(page.file); }
+        }, "go");
+        const buttons = make("div", { class: "keys", role: "group", "aria-label": "What does he do with it now?" }, Object.entries(ENDINGS).map(([id, e]) => {
+            const b = key(e.button, () => {
+                choice = id;
+                for (const o of buttons.children) o.setAttribute("aria-pressed", String(o === b));
+                close.disabled = false;
+            });
+            b.setAttribute("aria-pressed", String(choice === id));
+            return b;
+        }));
+        close.disabled = !choice;
+        return make("div", { class: "verdict" }, make("h2", { text: "What does he do with it now?" }), buttons,
+            make("label", { for: "last", text: "The last line" }),
+            make("input", { type: "text", id: "last", value: it.last, autocomplete: "off", oninput: (e) => { it.last = e.target.value; saveSoon(); } }), close);
+    }
+
+    const lines = hasLines();
+    const text = fill(make("textarea", { id: "fight", rows: 12, placeholder: "The robot...", oninput: (e) => { it.story = e.target.value; paint(); saveSoon(); } }), { text: it.story }, []);
+    show("fight", make("div", { class: "desk" },
+        make("div", { class: "scene" }, stage, caption, it.mates.length ? make("div", { class: "crew" }, it.mates.map(mateFigure)) : null),
+        make("div", {},
+            make("h1", { text: it.title || NAMELESS }),
+            it.wants ? make("p", {}, make("strong", { text: it.kind === "double" ? "What it does: " : "What it wants: " }), it.wants) : null,
+            make("label", { for: "fight", text: "What happens?" }), text, ending,
+            lines.length ? [make("h2", { text: "Everything he has" }), make("ul", { class: "has" }, lines.map(([id, p]) => make("li", { text: p.start + " " + robot.it[id] })))] : null,
+            board(),
+            make("div", { class: "keys" }, key("Leave it for now", () => leave(mapView))))));
+    paint();
+}
+
+// Leaving a page saves it first. If that fails, you stay, with your words.
+async function leave(go) {
+    if (now && (now.file || now.it.ink) && view !== "corked") {
+        if (view === "pour" && !now.file) { /* an unfinished pour is kept as a draft, not as a page */ keepDraft(); }
+        else if (view === "fight" && !(await saveNow()).ok) return;
+    }
+    if ((await attempt("Your pages couldn't be read.", loadAll)).ok) go();
+}
+
+/* ---------- The Cork ---------- */
+function corkIt() {
+    hush();
+    now.it.corked = true;
+    keepDraft();
+    corkedView();                        // the monster is off the screen before anything is saved
+    saveNow().then((r) => { if (r.ok) return attempt("Your pages couldn't be read again.", loadAll); });
+}
+function corkedView() {
+    const page = now;
+    show("corked", make("div", { class: "reading" }, bottleDrawing("bottle"),
+        make("h1", { text: "It's in the bottle" }),
+        make("p", { text: "It can stay there for a week, or ten years. A corked page isn't a failed one." }),
+        make("p", { text: "If this one is real, tell a person and not a page." }),
+        make("div", { class: "keys" },
+            key("To the map", () => leave(mapView), "go"),
+            key("Take the cork out", async () => {
+                page.it.corked = false;
+                now = page;
+                if (!(await saveNow()).ok) { page.it.corked = true; return; }
+                if ((await attempt("Your pages couldn't be read again.", loadAll)).ok) page.it.ending ? readView(page.file) : fightView();
+            }))));
+}
+
+/* ---------- One finished page ---------- */
+function pageBody(p, picture) {
+    return [picture,
+        p.it.wants && make("p", {}, make("strong", { text: p.it.kind === "double" ? "What it does: " : "What it wants: " }), p.it.wants),
+        make("p", { class: "story", text: p.it.story }),
+        p.it.last && make("p", { class: "last", text: p.it.last })];
+}
+function readView(file) {
+    const n = pages.findIndex((p) => p.file === file), p = pages[n];
+    if (!p) return mapView();
+    now = { file: p.file, base: p.it, it: structuredClone(p.it) };
+    const near = (q, text) => q && key(text, () => openPage(q));
+    show("read", make("article", { class: "reading" },
+        make("p", { class: "hand", text: "Page " + p.it.number + ", " + ENDINGS[p.it.ending].told }),
+        make("h1", { text: p.it.title }),
+        make("div", { class: "issue" }, pageBody(p, thumb(p.it)), p.it.mates.length ? make("div", { class: "crew" }, p.it.mates.map(mateFigure)) : null),
+        make("div", { class: "keys" }, near(pages[n - 1], "Page before"), near(pages[n + 1], "Next page"), key("Map", () => leave(mapView))),
+        make("div", { class: "keys" },
+            key("Go back in", () => { now.it.ending = ""; saveNow().then(async (r) => { if (r.ok && (await attempt("Your pages couldn't be read again.", loadAll)).ok) fightView(); }); }),
+            key("It comes back", async () => {
+                hush();
+                // An unfinished pour gets a page of its own first, so it isn't written over
+                const waiting = readDraft();
+                if (waiting && !waiting.file) { now = waiting; if (!(await saveNow()).ok) return; }
+                now = { file: null, base: null, it: { ...PAGE.fresh(), title: p.it.title, kind: p.it.kind, seed: p.it.seed, eyes: structuredClone(p.it.eyes), wants: p.it.wants } };
+                pourView();
+            }),
+            key("Put this page away", async () => {
+                const r = await attempt("It couldn't be put away.", async () => { const name = await movePage(p.file, true); await loadAll(); return name; });
+                if (!r.ok) return;
+                mapView();
+                say("\u201c" + p.it.title + "\u201d is in " + (store.kind === "folder" ? "the folder \u201cPut away\u201d." : "\u201cPut away\u201d."), { undo: async () => {
+                    if ((await attempt("It couldn't be brought back.", async () => { await movePage(r.value, false); await loadAll(); })).ok) mapView();
+                } });
+            }))));
+}
+
+/* ---------- The whole saga, in order ---------- */
+function sagaView() {
+    now = null;
+    const waiting = [];
+    show("saga", make("div", { class: "reading" }, make("h1", { text: "The Robot Story" }),
+        pages.length ? make("div", { class: "keys" }, key("Print it", () => print())) : make("p", { text: "There is nothing to read yet." }),
+        pages.map((p) => {
+            const spot = make("div", {});
+            waiting.push(() => spot.replaceWith(thumb(p.it)));
+            return make("section", { class: "issue" }, make("h2", { text: "Page " + p.it.number + (p.it.corked ? "" : ". " + p.it.title) }),
+                p.it.corked ? [spot, make("p", { text: "This one is corked." })] : pageBody(p, spot), !p.it.corked && !p.it.ending && make("p", { class: "last", text: "To be continued." }));
+        })));
+    // Pictures are drawn one by one, so a long saga opens at once
+    (function next() { const job = waiting.shift(); if (job && view === "saga") { job(); setTimeout(next, 0); } })();
+}
+
+/* ---------- The Robot ---------- */
+function robotView() {
+    now = null;
+    const inputs = {};
+    const light = (id) => { for (const g of drawing.querySelectorAll(".part")) g.classList.toggle("lit", g.dataset.part === id); };
+    const drawing = robotDrawing({ patches: patches(), onpart: (id) => inputs[id].focus() });
+    // Every change is made against a fresh reading of the file, so nothing typed elsewhere is lost
+    const keep = (change) => inLine(() => attempt("The robot couldn't be saved.", async () => {
+        const it = structuredClone(robot.it);
+        change(it);
+        const done = await saveFile(ROBOT, robot.file, robot.it, it);
+        robot = { file: done.file, it: done.it };
+        if (done.copy) say("The robot was also changed in another program. Both versions are kept.");
+    }));
+    const rows = Object.entries(PARTS).map(([id, p]) => {
+        const input = inputs[id] = make("input", { type: "text", id: "part-" + id, value: robot.it[id], autocomplete: "off",
+            onfocus: () => light(id), onblur: () => light(""), onchange: () => { const v = oneLine(input.value).replace(/\.$/, ""); keep((it) => { it[id] = v; }); } });
+        return [make("label", { for: "part-" + id, text: p.name + ". " + p.start + "..." }), input];
+    });
+
+    const list = make("div", {});
+    const paintFriends = () => list.replaceChildren(...readFriends(robot.it.friends).map((f) => make("div", { class: "friend" }, mateDrawing(f.shape), make("span", { text: f.name }),
+        key("Let " + f.name + " go", async () => {
+            const old = robot.it.friends;
+            const r = await keep((it) => { it.friends = it.friends.split("\n").filter((l) => { const g = readFriends(l)[0]; return !g || g.name !== f.name; }).join("\n"); });
+            if (r.ok) { paintFriends(); say(f.name + " has gone.", { undo: async () => { await keep((it) => { it.friends = old; }); paintFriends(); } }); }
+        }))));
+    paintFriends();
+    let shape = "round";
+    const name = make("input", { type: "text", id: "friend", maxlength: 40, autocomplete: "off" });
+    const shapes = make("div", { class: "keys", role: "group", "aria-label": "Shape" }, Object.entries(SHAPES).map(([id, text]) => {
+        const b = key(text, () => { shape = id; for (const o of shapes.children) o.setAttribute("aria-pressed", String(o === b)); });
+        b.setAttribute("aria-pressed", String(id === shape));
+        return b;
+    }));
+    const add = key("Add a companion", async () => {
+        const n = oneLine(name.value).replace(/[,()]/g, "");
+        if (!n) return name.focus();
+        if (everyone().some((m) => m.name.toLowerCase() === n.toLowerCase())) return say(n + " is already with him.");
+        if ((await keep((it) => { it.friends = (it.friends ? it.friends + "\n" : "") + "- " + n + " (" + shape + ")"; })).ok) { name.value = ""; paintFriends(); hush(); }
+    }, "go");
+    const joined = everyone().filter((m) => m.page);
+    show("robot", make("div", { class: "desk build" },
+        make("div", { class: "scene" }, drawing, make("p", { class: "caption", text: patches() ? "One patch for every page he finished." : "His cape has no patches yet." })),
+        make("div", {}, make("h1", { text: "The Robot" }),
+            make("p", { text: "He doesn't get stronger. This is what he has." }), rows,
+            make("h2", { text: "Companions" }), list,
+            joined.length ? make("div", { class: "crew" }, joined.map((m) => mateFigure(m.name))) : null,
+            make("label", { for: "friend", text: "A new one, called" }), name, shapes, make("div", { class: "keys" }, add))));
+}
+
+/* =====================================================================
+   9. Starting up
+   ===================================================================== */
+$("messageClose").addEventListener("click", hush);
+$("messageUndo").addEventListener("click", () => { const undo = undoAction; hush(); if (undo) undo(); });
+$("cork").addEventListener("click", () => {
+    if (view === "pour" && !now.it.ink) return leave(mapView);       // nothing poured, nothing to cork
+    corkIt();
+});
+$("where").addEventListener("click", () => { hush(); leave(whereView); });
+$("nav").addEventListener("click", (e) => {
+    const go = e.target.dataset.go;
+    if (!go || (go === "pour" && view === "pour")) return;
+    hush();
+    leave(() => {
+        ({ pour: newPage, map: () => { sheetNumber = Infinity; mapView(); }, robot: robotView, saga: sagaView })[go]();
+    });
+});
+matchMedia("(min-width: 880px)").addEventListener("change", () => { if (view === "map") mapView(); });
+addEventListener("pagehide", () => { if (now && view === "fight") saveNow(); });
+
+// The faint drawings on the paper itself
+(function oldMap() {
+    const random = randomFrom(11), g = draw("g", { fill: "none", stroke: "#684a32", "stroke-width": 1.2, filter: "url(#rough)" });
+    const add = (d, more = {}) => g.append(draw("path", { d, ...more }));
+    let rays = "", hillsLine = "", waves = "", specks = "", scratches = "";
+    for (const [x, y, n] of [[150, 690, 24], [1060, 150, 18]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283; rays += "M" + x + " " + y + "L" + (x + Math.cos(a) * 1500) + " " + (y + Math.sin(a) * 1500); }
+    add(rays, { "stroke-width": .5, opacity: .55 });
+    for (let x = 700; x < 1230; x += 46) {                   // mountains, shaded on one side
+        const h = 36 + random() * 62, y = 610;
+        hillsLine += "M" + (x - 42) + " " + y + "L" + (x - 14) + " " + (y - h * .6) + " " + x + " " + (y - h) + " " + (x + 17) + " " + (y - h * .5) + " " + (x + 44) + " " + y;
+        for (let k = 1; k < 7; k++) hillsLine += "M" + (x + k * 5) + " " + (y - h + k * h / 7) + "l" + (4 + k * 2) + " " + h * .32;
+    }
+    add(hillsLine);
+    for (let y = 640; y < 800; y += 15) for (let x = 640 + random() * 40; x < 1220; x += 60 + random() * 70) waves += "M" + x + " " + y + "q9-8 18 0t18 0t18 0";
+    for (let y = 330; y < 420; y += 15) for (let x = random() * 40; x < 330; x += 60 + random() * 60) waves += "M" + x + " " + y + "q9-8 18 0t18 0";
+    add(waves);
+    // A castle on a floating rock, a thin moon and a compass
+    add("M905 178 925 170 930 120 936 104 942 120 944 150 960 148 964 92 972 66 980 92 984 146 1000 150 1004 112 1011 96 1018 112 1022 170 1046 180 1020 206 1004 200 990 246 972 214 958 236 944 204 924 208Z", { fill: "#684a32", opacity: .75 });
+    add("M1130 44A62 62 0 1 0 1176 142 50 50 0 1 1 1130 44Z", { fill: "#684a32", opacity: .7 });
+    add("M150 620 160 680 220 690 160 700 150 760 140 700 80 690 140 680ZM150 690 172 668M150 690 128 668M150 690 172 712M150 690 128 712", { fill: "#684a32" });
+    for (const r of [46, 50]) g.append(draw("circle", { cx: 150, cy: 690, r }));
+    for (let i = 0; i < 170; i++) { const x = random() * 1200, y = random() * 800, r = random() ** 4 * 5 + .5; specks += "M" + x + " " + y + "m" + -r + " 0a" + r + " " + r * .8 + " 0 1 0 " + 2 * r + " 0a" + r + " " + r * .8 + " 0 1 0 " + -2 * r + " 0"; }
+    add(specks, { fill: DEEP, stroke: "none" });
+    for (let i = 0; i < 26; i++) { const x = random() * 1200, y = random() * 800; scratches += "M" + x + " " + y + "l" + (random() * 90 - 45) + " " + (random() * 60 - 30) + " " + (random() * 50 - 25) + " " + random() * 50; }
+    add(scratches, { stroke: BARE, "stroke-width": .7, opacity: .7 });
+    document.querySelector(".sheet").append(draw("svg", { viewBox: "0 0 1200 800", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" }, g));
+})();
+
+(async function start() {
+    let remembered = null;
+    try {
+        const where = localStorage.getItem(NOTE + "where");
+        if (where === "browser") return await useBrowser();
+        if (where === "folder" && "showDirectoryPicker" in window) {
+            remembered = await memory("readonly", (s) => s.get("folder"));
+            if (remembered && await remembered.queryPermission({ mode: "readwrite" }) === "granted") return await useFolder(remembered, false);
+        }
+    } catch (e) {
+        store = null;
+        say("Your pages couldn't be opened. " + (e.message || ""), { bad: true });
+    }
+    welcomeView(remembered || null);
+})();
+</script>
+</body>
+</html>
